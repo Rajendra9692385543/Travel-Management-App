@@ -126,7 +126,3 @@ The Travel Management business service has been created successfully.
 | Binding Type | OData V4 - UI |
 | Development Tool | Eclipse ADT |
 | Git Branch | `main` |
-
-## Next Exercise
-
-Continue with **Exercise 6 – Business Object Behavior** to implement the behavior and business logic of the Travel and Booking entities.
