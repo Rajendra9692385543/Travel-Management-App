@@ -276,4 +276,4 @@ In this exercise, custom T100 messages and an exception class were created to su
 
 Three validations were implemented to check Agency IDs, Customer IDs, and Travel dates. These validations were then assigned to the draft determine action `Prepare` to ensure that inconsistent draft data is checked before activation.
 
-**Next Exercise:** Exercise 10 – Authorizations (Optional).
+
