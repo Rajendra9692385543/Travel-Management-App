@@ -2,50 +2,38 @@
 
 ## 1. Objective
 
-The objective of this exercise is to define the business object behavior for the Travel Management application using the ABAP RESTful Application Programming Model (RAP).
+The objective of this exercise is to create a managed behavior definition for the Travel Management application using the ABAP RESTful Application Programming Model (RAP).
 
-The behavior definition establishes the operations, draft handling, locking, numbering, field control, and database table mappings for the Travel and Booking business objects.
+The behavior definition enables transactional operations on Travel and Booking entities and introduces draft functionality to manage changes before they are saved.
 
-## 2. Development Overview
-
-This exercise covers:
-
-- Creating a managed behavior definition.
-- Enabling draft functionality.
-- Defining behavior for Travel and Booking entities.
-- Configuring create, update, and delete operations.
-- Defining associations between Travel and Booking.
-- Creating draft persistence tables.
-- Previewing the Travel Management Fiori application.
-
-## 3. Create the Behavior Definition
+## 2. Create the Behavior Definition
 
 ### Step 1: Open the Travel Interface CDS View
 
-1. Open the ABAP package `ZRAP_TRAVEL_3722` in Eclipse ADT.
-2. Navigate to the interface CDS view `ZI_RAP_Travel_3722`.
-3. Right-click the Travel interface CDS view.
-4. Select **New → Behavior Definition**.
-5. Create the behavior definition for the root Travel entity.
+1. Open Eclipse ADT.
+2. In the **Project Explorer**, expand the package `ZRAP_TRAVEL_3722`.
+3. Locate the interface CDS view `ZI_RAP_Travel_3722`.
+4. Right-click `ZI_RAP_Travel_3722`.
+5. Select **New → Behavior Definition**.
+6. Enter the behavior definition details and choose the managed implementation type.
+7. Enable draft functionality.
+8. Finish the wizard.
 
-The behavior definition is created for the Travel root entity and includes the Booking entity because Travel contains a composition association to Booking.
+The behavior definition is created for the root Travel entity. Since Travel has a composition association with Booking, the Booking behavior can also be defined in the same behavior definition.
 
-### Step 2: Configure the Behavior Definition
+### Step 2: Define Travel Behavior
 
-The behavior definition uses the managed implementation approach with draft support.
+Open the newly created behavior definition and configure the Travel entity with:
 
-The following configuration is used:
+- Managed implementation.
+- Draft support.
+- Create, update, and delete operations.
+- Managed UUID numbering.
+- Read-only and mandatory field restrictions.
+- Lock and ETag handling.
+- Mapping between CDS fields and the Travel database table.
 
-- Managed behavior implementation.
-- Draft-enabled business objects.
-- Travel as the root entity.
-- Booking as the dependent entity.
-- Managed numbering for UUID fields.
-- Field control and database mappings.
-
-### Step 3: Travel Behavior Definition
-
-The Travel behavior definition includes create, update, and delete operations. It also enables the creation of associated Booking records.
+Replace the generated Travel behavior section with the following code:
 
 ```abap
 managed;
@@ -92,11 +80,11 @@ define behavior for ZI_RAP_Travel_3722 alias Travel
 }
 ```
 
-### Step 4: Booking Behavior Definition
+### Step 3: Define Booking Behavior
 
-The Booking behavior definition establishes Booking as a dependent entity of Travel.
+Add the Booking behavior definition below the Travel behavior definition in the same behavior definition object.
 
-It supports update and delete operations and uses dependent locking through the Travel association.
+Configure Booking as a dependent entity of Travel with update and delete operations, draft support, dependent locking, and database field mapping.
 
 ```abap
 define behavior for ZI_RAP_Booking_3722 alias Booking
@@ -134,94 +122,63 @@ define behavior for ZI_RAP_Booking_3722 alias Booking
 }
 ```
 
-## 4. Create Draft Tables
+## 3. Create Draft Tables
 
-Draft tables are required to store temporary changes while users edit Travel and Booking records before saving them.
+The behavior definition references two draft tables. These tables are used to store temporary changes to Travel and Booking records.
 
 ### Step 1: Create the Travel Draft Table
 
-1. Open the Travel behavior definition.
-2. Use the Quick Fix option for the missing draft table.
-3. Select the option to create the draft table.
-4. Create the table with the name:
+1. In the behavior definition, locate the line:
 
-   `ZRAP_DTRAV_3722`
+   `draft table zrap_dtrav_3722`
+
+2. If the draft table does not exist, place the cursor on the table name.
+3. Open the Quick Fix options using **Ctrl + 1**.
+4. Select the option to create the missing draft table.
+5. Confirm the creation of `ZRAP_DTRAV_3722`.
 
 ### Step 2: Create the Booking Draft Table
 
-1. Open the Booking behavior definition.
-2. Use the Quick Fix option for the missing draft table.
-3. Select the option to create the draft table.
-4. Create the table with the name:
+1. Locate the Booking draft table declaration:
 
-   `ZRAP_DBOOK_3722`
+   `draft table zrap_dbook_3722`
 
-### Draft Table Overview
+2. Place the cursor on the table name.
+3. Open the Quick Fix options using **Ctrl + 1**.
+4. Select the option to create the missing draft table.
+5. Confirm the creation of `ZRAP_DBOOK_3722`.
 
-| Business Object | Draft Table       |
-| --------------- | ----------------- |
-| Travel          | `ZRAP_DTRAV_3722` |
-| Booking         | `ZRAP_DBOOK_3722` |
+Both draft tables are now available in the package.
 
-## 5. Activate the Objects
+## 4. Save and Activate the Objects
 
-1. Save the behavior definition.
-2. Ensure that both draft tables have been created.
-3. Activate the draft tables.
-4. Activate the behavior definition.
-5. Check the Problems view for syntax or activation errors.
+1. Save the behavior definition using **Ctrl + S**.
+2. Open the Travel draft table and activate it.
+3. Open the Booking draft table and activate it.
+4. Return to the behavior definition.
+5. Activate the behavior definition.
+6. Check the **Problems** view for any remaining errors.
 
-## 6. Fiori Application Preview
+## 5. Fiori Application Preview
 
-The Travel Management application was successfully opened using the published OData V4 UI service created in Exercise 5.
+The Travel Management application was successfully opened using the OData V4 UI service created in Exercise 5.
 
 ### Travel List Page
 
 The list report displays the available travel records with search, filtering, and navigation options.
 
-
+![Travel List Page](images/fiori-travel-list.png)
 
 ### Travel Object Details
 
-The object page displays the selected travel record, including its travel information and associated Booking records.
+Selecting a travel record opens its object page. The page displays the travel information and the associated Booking records.
 
+![Travel Object Details](images/fiori-travel-details.png)
 
+## 6. Result
 
-## 7. Current Implementation Status
+The managed behavior definition for the Travel and Booking entities has been created with draft support.
 
-The following components have been created in this exercise:
+The Travel and Booking draft tables have also been created. The Travel Management Fiori application was successfully previewed, displaying the travel list and the details of an individual travel record along with its bookings.
 
-- Managed behavior definition for Travel.
-- Behavior definition for Booking.
-- Draft table for Travel.
-- Draft table for Booking.
-- Travel list report and object page preview.
-
-The behavior implementation classes and subsequent behavior projection configuration are the next development steps.
-
-## 8. Result
-
-The managed behavior definition for the Travel and Booking business objects has been created with draft support.
-
-Both draft persistence tables have been created, and the Travel Management Fiori application has been successfully previewed.
-
-This establishes the foundation for implementing and testing the transactional behavior of the Travel Management application.
-
-## 9. Technical Information
-
-| Property               | Details                                          |
-| ---------------------- | ------------------------------------------------ |
-| Application            | Travel Management                                |
-| Development Model      | ABAP RESTful Application Programming Model (RAP) |
-| Package                | `ZRAP_TRAVEL_3722`                               |
-| Root Interface View    | `ZI_RAP_Travel_3722`                             |
-| Booking Interface View | `ZI_RAP_Booking_3722`                            |
-| Behavior Type          | Managed                                          |
-| Draft Support          | Enabled                                          |
-| Travel Draft Table     | `ZRAP_DTRAV_3722`                                |
-| Booking Draft Table    | `ZRAP_DBOOK_3722`                                |
-| Service                | `ZUI_RAP_TRAVEL_3722`                            |
-| Service Binding        | `ZUI_RAP_TRAVEL_O4_3722`                         |
-| Protocol               | OData V4                                         |
-
-##
+The next development step is to implement the behavior implementation classes and continue with the remaining RAP configuration.
