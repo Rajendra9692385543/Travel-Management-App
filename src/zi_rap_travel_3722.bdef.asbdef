@@ -18,6 +18,10 @@ managed;
    field ( readonly  ) LastChangedAt, LastChangedBy, CreatedAt, CreatedBy, LocalLastChangedAt;
    field ( mandatory ) AgencyID, CustomerID;
 
+    action ( features : instance ) acceptTravel result [1] $self;
+    action ( features : instance ) rejectTravel result [1] $self;
+    internal action recalcTotalPrice;
+
    mapping for zrap_atrav_3722
    {
      TravelUUID         = travel_uuid;
