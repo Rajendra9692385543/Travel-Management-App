@@ -14,6 +14,15 @@ CLASS lhc_Travel DEFINITION INHERITING FROM cl_abap_behavior_handler.
     METHODS setInitialStatus FOR DETERMINE ON MODIFY
       IMPORTING keys FOR Travel~setInitialStatus.
 
+    METHODS validateAgency FOR VALIDATE ON SAVE
+      IMPORTING keys FOR Travel~validateAgency.
+
+    METHODS validatecustomer FOR VALIDATE ON SAVE
+      IMPORTING keys FOR travel~validatecustomer.
+
+    METHODS validateDates FOR VALIDATE ON SAVE
+      IMPORTING keys FOR Travel~validateDates.
+
     METHODS acceptTravel FOR MODIFY
       IMPORTING keys FOR ACTION Travel~acceptTravel RESULT result.
 
@@ -93,6 +102,132 @@ CLASS lhc_Travel IMPLEMENTATION.
     REPORTED DATA(update_reported).
 
     reported = CORRESPONDING #( DEEP update_reported ).
+  ENDMETHOD.
+
+
+  METHOD validateAgency.
+    " Read relevant travel instance data
+    READ ENTITIES OF zi_rap_travel_3722 IN LOCAL MODE
+      ENTITY Travel
+        FIELDS ( AgencyID ) WITH CORRESPONDING #( keys )
+      RESULT DATA(travels).
+
+    DATA agencies TYPE SORTED TABLE OF /dmo/agency WITH UNIQUE KEY agency_id.
+
+    " Optimization of DB select: extract distinct non-initial agency IDs
+    agencies = CORRESPONDING #( travels DISCARDING DUPLICATES MAPPING agency_id = AgencyID EXCEPT * ).
+    DELETE agencies WHERE agency_id IS INITIAL.
+
+    IF agencies IS NOT INITIAL.
+      " Check if agency ID exist
+      SELECT FROM /dmo/agency FIELDS agency_id
+        FOR ALL ENTRIES IN @agencies
+        WHERE agency_id = @agencies-agency_id
+        INTO TABLE @DATA(agencies_db).
+    ENDIF.
+
+    " Raise msg for non existing and initial agencyID
+    LOOP AT travels INTO DATA(travel).
+      " Clear state messages that might exist
+      APPEND VALUE #(  %tky               = travel-%tky
+                       %state_area        = 'VALIDATE_AGENCY' )
+        TO reported-travel.
+
+      IF travel-AgencyID IS INITIAL OR NOT line_exists( agencies_db[ agency_id = travel-AgencyID ] ).
+        APPEND VALUE #( %tky = travel-%tky ) TO failed-travel.
+
+        APPEND VALUE #( %tky        = travel-%tky
+                        %state_area = 'VALIDATE_AGENCY'
+                        %msg        = NEW zcm_rap_3722(
+                                          severity = if_abap_behv_message=>severity-error
+                                          textid   = zcm_rap_3722=>agency_unknown
+                                          agencyid = travel-AgencyID )
+                        %element-AgencyID = if_abap_behv=>mk-on )
+          TO reported-travel.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD validatecustomer.
+    " Read relevant travel instance data
+    READ ENTITIES OF zi_rap_travel_3722 IN LOCAL MODE
+      ENTITY Travel
+        FIELDS ( CustomerID ) WITH CORRESPONDING #( keys )
+      RESULT DATA(travels).
+
+    DATA customers TYPE SORTED TABLE OF /dmo/customer WITH UNIQUE KEY customer_id.
+
+    " Optimization of DB select: extract distinct non-initial customer IDs
+    customers = CORRESPONDING #( travels DISCARDING DUPLICATES MAPPING customer_id = CustomerID EXCEPT * ).
+    DELETE customers WHERE customer_id IS INITIAL.
+    IF customers IS NOT INITIAL.
+      " Check if customer ID exist
+      SELECT FROM /dmo/customer FIELDS customer_id
+        FOR ALL ENTRIES IN @customers
+        WHERE customer_id = @customers-customer_id
+        INTO TABLE @DATA(customers_db).
+    ENDIF.
+
+    " Raise msg for non existing and initial customerID
+    LOOP AT travels INTO DATA(travel).
+      " Clear state messages that might exist
+      APPEND VALUE #(  %tky        = travel-%tky
+                       %state_area = 'VALIDATE_CUSTOMER' )
+        TO reported-travel.
+
+      IF travel-CustomerID IS INITIAL OR NOT line_exists( customers_db[ customer_id = travel-CustomerID ] ).
+        APPEND VALUE #(  %tky = travel-%tky ) TO failed-travel.
+
+        APPEND VALUE #(  %tky        = travel-%tky
+                         %state_area = 'VALIDATE_CUSTOMER'
+                         %msg        = NEW zcm_rap_3722(
+                                           severity   = if_abap_behv_message=>severity-error
+                                           textid     = zcm_rap_3722=>customer_unknown
+                                           customerid = travel-CustomerID )
+                         %element-CustomerID = if_abap_behv=>mk-on )
+          TO reported-travel.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD validateDates.
+    READ ENTITIES OF zi_rap_travel_3722 IN LOCAL MODE
+      ENTITY Travel
+        FIELDS ( TravelID BeginDate EndDate ) WITH CORRESPONDING #( keys )
+      RESULT DATA(travels).
+
+    LOOP AT travels INTO DATA(travel).
+      " Clear state messages that might exist
+      APPEND VALUE #(  %tky        = travel-%tky
+                       %state_area = 'VALIDATE_DATES' )
+        TO reported-travel.
+
+      IF travel-EndDate < travel-BeginDate.
+        APPEND VALUE #( %tky = travel-%tky ) TO failed-travel.
+        APPEND VALUE #( %tky               = travel-%tky
+                        %state_area        = 'VALIDATE_DATES'
+                        %msg               = NEW zcm_rap_3722(
+                                                 severity  = if_abap_behv_message=>severity-error
+                                                 textid    = zcm_rap_3722=>date_interval
+                                                 begindate = travel-BeginDate
+                                                 enddate   = travel-EndDate
+                                                 travelid  = travel-TravelID )
+                        %element-BeginDate = if_abap_behv=>mk-on
+                        %element-EndDate   = if_abap_behv=>mk-on ) TO reported-travel.
+
+      ELSEIF travel-BeginDate < cl_abap_context_info=>get_system_date( ).
+        APPEND VALUE #( %tky               = travel-%tky ) TO failed-travel.
+        APPEND VALUE #( %tky               = travel-%tky
+                        %state_area        = 'VALIDATE_DATES'
+                        %msg               = NEW zcm_rap_3722(
+                                                 severity  = if_abap_behv_message=>severity-error
+                                                 textid    = zcm_rap_3722=>begin_date_before_system_date
+                                                 begindate = travel-BeginDate )
+                        %element-BeginDate = if_abap_behv=>mk-on ) TO reported-travel.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
 

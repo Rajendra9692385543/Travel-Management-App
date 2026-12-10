@@ -26,6 +26,16 @@ managed;
     determination calculateTotalPrice on modify { field BookingFee, CurrencyCode; }
     determination calculateTravelID   on save   { create; }
 
+    validation validateAgency   on save { field AgencyID; create; }
+    validation validateCustomer on save { field CustomerID; create; }
+    validation validateDates    on save { field BeginDate, EndDate; create; }
+
+    draft determine action Prepare  {
+        validation validateAgency;
+        validation validateCustomer;
+        validation validateDates;
+    }
+
    mapping for zrap_atrav_3722
    {
      TravelUUID         = travel_uuid;
