@@ -8,6 +8,12 @@ CLASS lhc_Travel DEFINITION INHERITING FROM cl_abap_behavior_handler.
         canceled TYPE c LENGTH 1  VALUE 'X', " Cancelled
       END OF travel_status.
 
+    METHODS CalculateTravelID FOR DETERMINE ON SAVE
+      IMPORTING keys FOR travel~CalculateTravelID.
+
+    METHODS setInitialStatus FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR Travel~setInitialStatus.
+
     METHODS acceptTravel FOR MODIFY
       IMPORTING keys FOR ACTION Travel~acceptTravel RESULT result.
 
@@ -20,10 +26,75 @@ CLASS lhc_Travel DEFINITION INHERITING FROM cl_abap_behavior_handler.
     METHODS recalctotalprice FOR MODIFY
       IMPORTING keys FOR ACTION travel~recalcTotalPrice.
 
+    METHODS calculateTotalPrice FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR Travel~calculateTotalPrice.
+
 ENDCLASS.
 
 
 CLASS lhc_Travel IMPLEMENTATION.
+
+  METHOD CalculateTravelID.
+    " Please note that this is just an example for calculating a field during onSave.
+    " This approach does NOT ensure for gap free or unique travel IDs! It just helps to provide a readable ID.
+    " The key of this business object is a UUID, calculated by the framework.
+
+    " check if TravelID is already filled
+    READ ENTITIES OF zi_rap_travel_3722 IN LOCAL MODE
+      ENTITY Travel
+        FIELDS ( TravelID ) WITH CORRESPONDING #( keys )
+      RESULT DATA(travels).
+
+    " remove lines where TravelID is already filled.
+    DELETE travels WHERE TravelID IS NOT INITIAL.
+
+    " anything left ?
+    CHECK travels IS NOT INITIAL.
+
+    " Select max travel ID
+    SELECT SINGLE
+        FROM  zrap_atrav_3722
+        FIELDS MAX( travel_id ) AS travelID
+        INTO @DATA(max_travelid).
+
+    " Set the travel ID
+    MODIFY ENTITIES OF zi_rap_travel_3722 IN LOCAL MODE
+    ENTITY Travel
+      UPDATE
+        FROM VALUE #( FOR travel IN travels INDEX INTO i (
+          %tky              = travel-%tky
+          TravelID          = max_travelid + i
+          %control-TravelID = if_abap_behv=>mk-on ) )
+    REPORTED DATA(update_reported).
+
+    reported = CORRESPONDING #( DEEP update_reported ).
+  ENDMETHOD.
+
+
+  METHOD setInitialStatus.
+    " Read relevant travel instance data
+    READ ENTITIES OF zi_rap_travel_3722 IN LOCAL MODE
+      ENTITY Travel
+        FIELDS ( TravelStatus ) WITH CORRESPONDING #( keys )
+      RESULT DATA(travels).
+
+    " Remove all travel instance data with defined status
+    DELETE travels WHERE TravelStatus IS NOT INITIAL.
+    CHECK travels IS NOT INITIAL.
+
+    " Set default travel status
+    MODIFY ENTITIES OF zi_rap_travel_3722 IN LOCAL MODE
+    ENTITY Travel
+      UPDATE
+        FIELDS ( TravelStatus )
+        WITH VALUE #( FOR travel IN travels
+                      ( %tky         = travel-%tky
+                        TravelStatus = travel_status-open ) )
+    REPORTED DATA(update_reported).
+
+    reported = CORRESPONDING #( DEEP update_reported ).
+  ENDMETHOD.
+
 
   METHOD acceptTravel.
     " Set the new overall status
@@ -158,6 +229,18 @@ CLASS lhc_Travel IMPLEMENTATION.
       ENTITY travel
         UPDATE FIELDS ( TotalPrice )
         WITH CORRESPONDING #( travels ).
+
+  ENDMETHOD.
+
+  METHOD calculateTotalPrice.
+
+    MODIFY ENTITIES OF zi_rap_travel_3722 IN LOCAL MODE
+      ENTITY travel
+        EXECUTE recalcTotalPrice
+        FROM CORRESPONDING #( keys )
+      REPORTED DATA(execute_reported).
+
+    reported = CORRESPONDING #( DEEP execute_reported ).
 
   ENDMETHOD.
 

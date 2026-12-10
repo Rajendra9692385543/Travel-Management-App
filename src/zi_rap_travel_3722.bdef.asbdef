@@ -22,6 +22,10 @@ managed;
     action ( features : instance ) rejectTravel result [1] $self;
     internal action recalcTotalPrice;
 
+    determination setInitialStatus    on modify { create; }
+    determination calculateTotalPrice on modify { field BookingFee, CurrencyCode; }
+    determination calculateTravelID   on save   { create; }
+
    mapping for zrap_atrav_3722
    {
      TravelUUID         = travel_uuid;
@@ -58,6 +62,9 @@ managed;
    field ( numbering : managed, readonly ) BookingUUID;
    field ( readonly ) TravelUUID, BookingId;
    field ( readonly ) CreatedBy, LastChangedBy, LocalLastChangedAt;
+
+    determination calculateBookingID  on modify { create; }
+    determination calculateTotalPrice on modify { field FlightPrice, CurrencyCode; }
 
    mapping for zrap_abook_3722
    {
