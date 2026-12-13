@@ -7,6 +7,7 @@ managed;
  draft table zrap_dtrav_3722
  lock master total etag LastChangedAt
  etag master LocalLastChangedAt
+ authorization master ( instance, global )
  {
    create;
    update;
@@ -63,6 +64,8 @@ managed;
  draft table zrap_dbook_3722
  lock dependent by _Travel
  etag master LocalLastChangedAt
+ authorization dependent by _Travel
+
  {
    update;
    delete;
